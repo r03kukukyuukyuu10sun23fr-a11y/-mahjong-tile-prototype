@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>麻雀牌 3D Phase 1</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202124}
+body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:white}
+#scene{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#world{position:absolute;left:50%;top:50%;width:1px;height:1px;transform-style:preserve-3d}
+#tile{position:absolute;left:-75px;top:-105px;width:150px;height:210px;background:#f4f0df;border:2px solid #aaa38f;border-radius:12px;box-shadow:10px 16px 22px #0009;transform-style:preserve-3d}
+#tile:before{content:"";position:absolute;inset:7px;border:1px solid #c7c0aa;border-radius:7px}
+#face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:serif;font-size:118px;color:#b51f2a;z-index:2}
+#topbar{position:absolute;top:0;left:0;right:0;padding:12px 14px;text-align:center;background:linear-gradient(#0008,transparent);pointer-events:none}
+#topbar strong{font-size:17px}#topbar div{font-size:12px;opacity:.75;margin-top:3px}
+#controls{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;width:min(92vw,500px);justify-content:center}
+button{border:0;border-radius:10px;padding:11px 14px;font:inherit;background:#fff;color:#111;box-shadow:0 3px 8px #0006}
+#info{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);font-size:12px;opacity:.7;white-space:nowrap;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="scene">
+  <div id="world"><div id="tile"><div id="face">一</div></div></div>
+</div>
+<div id="topbar"><strong>麻雀牌 3D — Phase 1</strong><div>1枚の牌を3D空間に固定しています</div></div>
+<div id="info">1本指：カメラ回転　2本指：ズーム</div>
+<div id="controls"><button id="reset">カメラリセット</button><button id="png">PNG</button></div>
+<script>
+const scene=document.getElementById("scene"),world=document.getElementById("world");
+let yaw=0,pitch=-8,distance=650,dragging=false,lastX=0,lastY=0,pinchDistance=null;
+const pointers=new Map();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function render(){world.style.transform=`translateZ(${-distance}px) rotateX(${-pitch}deg) rotateY(${-yaw}deg)`;}
+function reset(){yaw=0;pitch=-8;distance=650;render();}
+function pd(a,b){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
+scene.addEventListener("pointerdown",e=>{
+ pointers.set(e.pointerId,e);
+ if(pointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;}
+ if(pointers.size===2){const p=[...pointers.values()];pinchDistance=pd(p[0],p[1]);}
+ scene.setPointerCapture?.(e.pointerId);
+});
+scene.addEventListener("pointermove",e=>{
+ pointers.set(e.pointerId,e);
+ if(pointers.size===1&&dragging){yaw+=(e.clientX-lastX)*.45;pitch=clamp(pitch-(e.clientY-lastY)*.35,-80,80);lastX=e.clientX;lastY=e.clientY;render();}
+ if(pointers.size===2){const p=[...pointers.values()],d=pd(p[0],p[1]);if(pinchDistance!==null){distance=clamp(distance-(d-pinchDistance)*1.5,250,1400);render();}pinchDistance=d;}
+});
+function end(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchDistance=null;if(!pointers.size)dragging=false;else if(pointers.size===1){const p=[...pointers.values()][0];lastX=p.clientX;lastY=p.clientY;dragging=true;}}
+scene.addEventListener("pointerup",end);scene.addEventListener("pointercancel",end);
+document.getElementById("reset").onclick=reset;
+document.getElementById("png").onclick=()=>{
+ const c=document.createElement("canvas");c.width=450;c.height=600;const x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,450,600);x.fillStyle="#f4f0df";x.strokeStyle="#99927e";x.lineWidth=6;
+ x.beginPath();x.roundRect(95,90,260,360,24);x.fill();x.stroke();x.fillStyle="#b51f2a";x.font="250px serif";x.textAlign="center";x.textBaseline="middle";x.fillText("一",225,270);
+ const a=document.createElement("a");a.download="mahjong_3d_phase1.png";a.href=c.toDataURL("image/png");a.click();
+};
+reset();
+</script>
+</body>
+</html>
